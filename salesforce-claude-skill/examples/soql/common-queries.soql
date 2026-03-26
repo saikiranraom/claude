@@ -1,0 +1,125 @@
+-- ============================================================
+-- Common SOQL Queries — Ready-to-use reference
+-- ============================================================
+
+-- ---- ACCOUNT QUERIES ----
+
+-- All accounts with industry
+SELECT Id, Name, Industry, Phone, Website, AnnualRevenue
+FROM Account
+WHERE Industry != null
+ORDER BY Name
+LIMIT 100
+
+-- Accounts created this quarter
+SELECT Id, Name, CreatedDate, CreatedBy.Name
+FROM Account
+WHERE CreatedDate = THIS_QUARTER
+ORDER BY CreatedDate DESC
+
+-- Accounts with no contacts
+SELECT Id, Name
+FROM Account
+WHERE Id NOT IN (SELECT AccountId FROM Contact WHERE AccountId != null)
+
+-- Accounts with open opportunities
+SELECT Id, Name,
+    (SELECT Id, Name, Amount, StageName, CloseDate FROM Opportunities
+     WHERE IsClosed = false ORDER BY CloseDate ASC)
+FROM Account
+WHERE Id IN (SELECT AccountId FROM Opportunity WHERE IsClosed = false)
+
+-- ---- CONTACT QUERIES ----
+
+-- Contacts with account info (child-to-parent)
+SELECT Id, FirstName, LastName, Email, Account.Name, Account.Industry
+FROM Contact
+WHERE Email != null
+ORDER BY LastName
+LIMIT 200
+
+-- Contacts created in last 30 days
+SELECT Id, Name, Email, CreatedDate
+FROM Contact
+WHERE CreatedDate = LAST_N_DAYS:30
+ORDER BY CreatedDate DESC
+
+-- ---- OPPORTUNITY QUERIES ----
+
+-- Open opportunities closing this month
+SELECT Id, Name, Amount, StageName, CloseDate, Owner.Name
+FROM Opportunity
+WHERE IsClosed = false
+  AND CloseDate = THIS_MONTH
+ORDER BY Amount DESC
+
+-- Closed-won opportunities by quarter
+SELECT CALENDAR_QUARTER(CloseDate) Quarter, SUM(Amount) TotalRevenue, COUNT(Id) DealCount
+FROM Opportunity
+WHERE StageName = 'Closed Won' AND CloseDate = THIS_YEAR
+GROUP BY CALENDAR_QUARTER(CloseDate)
+ORDER BY CALENDAR_QUARTER(CloseDate)
+
+-- Pipeline by stage
+SELECT StageName, COUNT(Id) OpportunityCount, SUM(Amount) TotalAmount
+FROM Opportunity
+WHERE IsClosed = false
+GROUP BY StageName
+ORDER BY SUM(Amount) DESC
+
+-- ---- CASE QUERIES ----
+
+-- Open high-priority cases
+SELECT Id, CaseNumber, Subject, Priority, Status, Owner.Name, CreatedDate
+FROM Case
+WHERE IsClosed = false AND Priority = 'High'
+ORDER BY CreatedDate ASC
+
+-- Cases per account (aggregate)
+SELECT Account.Name, COUNT(Id) CaseCount
+FROM Case
+WHERE CreatedDate = THIS_YEAR
+GROUP BY Account.Name
+HAVING COUNT(Id) > 5
+ORDER BY COUNT(Id) DESC
+
+-- ---- USER AND PERMISSION QUERIES ----
+
+-- Active users with profiles
+SELECT Id, Name, Email, Profile.Name, UserRole.Name, IsActive
+FROM User
+WHERE IsActive = true
+ORDER BY Profile.Name, Name
+
+-- Users with a specific permission set
+SELECT AssigneeId, Assignee.Name, PermissionSet.Name
+FROM PermissionSetAssignment
+WHERE PermissionSet.Name = 'My_Permission_Set'
+
+-- ---- METADATA / SETUP QUERIES (Tooling API) ----
+
+-- All Apex classes with API version
+-- Run against Tooling API: /services/data/v60.0/tooling/query
+-- SELECT Id, Name, ApiVersion, Status, LengthWithoutComments FROM ApexClass ORDER BY Name
+
+-- ---- ADVANCED PATTERNS ----
+
+-- Records owned by current user
+SELECT Id, Name FROM Account WHERE OwnerId = :UserInfo.getUserId()
+
+-- Dynamic date filtering
+SELECT Id, Name, CloseDate FROM Opportunity WHERE CloseDate > :Date.today()
+
+-- Polymorphic lookup (WhoId on Task)
+SELECT Id, Subject, WhoId, Who.Type, Who.Name
+FROM Task
+WHERE WhoId != null
+ORDER BY CreatedDate DESC
+LIMIT 50
+
+-- Aggregate with rollup
+SELECT LeadSource, COUNT(Id) Total, SUM(Amount) Revenue
+FROM Opportunity
+WHERE IsWon = true
+GROUP BY LeadSource
+ORDER BY SUM(Amount) DESC

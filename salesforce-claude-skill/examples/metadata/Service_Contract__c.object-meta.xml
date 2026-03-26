@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    Sample Custom Object definition.
+    Deploy via: sf project deploy start -d examples/metadata/
+-->
+<CustomObject xmlns="http://soap.sforce.com/2006/04/metadata">
+    <label>Service Contract</label>
+    <pluralLabel>Service Contracts</pluralLabel>
+    <nameField>
+        <label>Contract Number</label>
+        <type>AutoNumber</type>
+        <displayFormat>SC-{00000}</displayFormat>
+        <startingNumber>1</startingNumber>
+    </nameField>
+    <deploymentStatus>Deployed</deploymentStatus>
+    <sharingModel>ReadWrite</sharingModel>
+    <enableActivities>true</enableActivities>
+    <enableReports>true</enableReports>
+    <enableHistory>true</enableHistory>
+    <enableSearch>true</enableSearch>
+    <enableBulkApi>true</enableBulkApi>
+    <enableStreamingApi>true</enableStreamingApi>
+    <description>Tracks service contracts between the company and customers.</description>
+
+    <!-- Fields -->
+    <fields>
+        <fullName>Account__c</fullName>
+        <label>Account</label>
+        <type>Lookup</type>
+        <referenceTo>Account</referenceTo>
+        <relationshipName>Service_Contracts</relationshipName>
+        <relationshipLabel>Service Contracts</relationshipLabel>
+        <required>true</required>
+        <description>The customer account this contract belongs to.</description>
+    </fields>
+
+    <fields>
+        <fullName>Start_Date__c</fullName>
+        <label>Start Date</label>
+        <type>Date</type>
+        <required>true</required>
+    </fields>
+
+    <fields>
+        <fullName>End_Date__c</fullName>
+        <label>End Date</label>
+        <type>Date</type>
+        <required>true</required>
+    </fields>
+
+    <fields>
+        <fullName>Status__c</fullName>
+        <label>Status</label>
+        <type>Picklist</type>
+        <required>false</required>
+        <valueSet>
+            <valueSetDefinition>
+                <value><fullName>Draft</fullName><default>true</default></value>
+                <value><fullName>Active</fullName><default>false</default></value>
+                <value><fullName>Expired</fullName><default>false</default></value>
+                <value><fullName>Terminated</fullName><default>false</default></value>
+            </valueSetDefinition>
+        </valueSet>
+    </fields>
+
+    <fields>
+        <fullName>Annual_Value__c</fullName>
+        <label>Annual Value</label>
+        <type>Currency</type>
+        <precision>18</precision>
+        <scale>2</scale>
+        <required>false</required>
+    </fields>
+
+    <fields>
+        <fullName>Is_Active__c</fullName>
+        <label>Is Active</label>
+        <type>Checkbox</type>
+        <defaultValue>false</defaultValue>
+        <description>Formula alternative: true when Status is Active and dates are within range.</description>
+    </fields>
+
+    <fields>
+        <fullName>Days_Remaining__c</fullName>
+        <label>Days Remaining</label>
+        <type>Number</type>
+        <precision>18</precision>
+        <scale>0</scale>
+        <formula>IF(End_Date__c > TODAY(), End_Date__c - TODAY(), 0)</formula>
+        <formulaTreatBlanksAs>BlankAsZero</formulaTreatBlanksAs>
+    </fields>
+
+    <!-- Validation Rules -->
+    <validationRules>
+        <fullName>End_Date_After_Start_Date</fullName>
+        <active>true</active>
+        <errorConditionFormula>End_Date__c &lt;= Start_Date__c</errorConditionFormula>
+        <errorMessage>End Date must be after Start Date.</errorMessage>
+        <errorDisplayField>End_Date__c</errorDisplayField>
+    </validationRules>
+
+    <!-- List Views -->
+    <listViews>
+        <fullName>All_Active_Contracts</fullName>
+        <label>Active Contracts</label>
+        <filterScope>Everything</filterScope>
+        <filters>
+            <field>Status__c</field>
+            <operation>equals</operation>
+            <value>Active</value>
+        </filters>
+        <columns>NAME</columns>
+        <columns>Account__c</columns>
+        <columns>Start_Date__c</columns>
+        <columns>End_Date__c</columns>
+        <columns>Annual_Value__c</columns>
+        <columns>Days_Remaining__c</columns>
+    </listViews>
+</CustomObject>
